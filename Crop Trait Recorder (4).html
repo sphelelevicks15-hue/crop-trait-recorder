@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crop Trait Recorder</title>
+    <style>
+        :root {
+            --color-bg-primary: #f0f4f8;
+            --color-bg-secondary: #ffffff;
+            --color-bg-accent: #e6f4ea;
+            --color-text-primary: #1a202c;
+            --color-text-secondary: #4a5568;
+            --color-primary: #16a34a;
+            --color-primary-hover: #15803d;
+            --color-primary-light: #86efac;
+            --color-secondary: #0ea5e9;
+            --color-secondary-hover: #0284c7;
+            --color-border: #cbd5e0;
+            --color-border-light: #e2e8f0;
+            --color-error: #dc2626;
+            --color-warning: #f59e0b;
+            --color-success: #16a34a;
+            --color-info: #3b82f6;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.12);
+            --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-bg-primary: #0f172a;
+                --color-bg-secondary: #1e293b;
+                --color-bg-accent: #1e3a2e;
+                --color-text-primary: #f1f5f9;
+                --color-text-secondary: #cbd5e1;
+                --color-border: #334155;
+                --color-border-light: #475569;
+                --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+                --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+                --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+                --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.6);
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--color-bg-primary);
+            color: var(--color-text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+            color: white;
+            padding: 32px 20px;
+            text-align: center;
+            margin: -20px -20px 30px -20px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><path d="M0 50 Q 25 25, 50 50 T 100 50" stroke="rgba(255,255,255,0.1)" fill="none" stroke-width="2"/></svg>');
+            opacity: 0.3;
+        }
+
+        header > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--color-border);
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            padding: 14px 24px;
+            background: none;
+            border: none;
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--color-primary);
+            background: var(--color-bg-accent);
+        }
+
+        .nav-tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+            background: var(--color-bg-accent);
+        }
+
+        .nav-tab.active::before {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 3px;
+            background: var(--color-primary);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--color-bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--color-border-light);
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--color-text-primary);
+            letter-spacing: 0.3px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            transition: all 0.3s ease;
+        }
+
+        input:hover, select:hover, textarea:hover {
+            border-color: var(--color-primary-light);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.15);
+            background: var(--color-bg-accent);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+            color: white;
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--color-primary-hover) 0%, var(--color-primary) 100%);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-secondary {
+            background: var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            border: 2px solid var(--color-border);
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-secondary:hover {
+            background: var(--color-bg-accent);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(0);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .trait-item {
+            background: var(--color-bg-secondary);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid var(--color-border-light);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .trait-item:hover {
+            border-color: var(--color-primary-light);
+            box-shadow: var(--shadow-md);
+            transform: translateX(4px);
+        }
+
+        .trait-item .info {
+            flex: 1;
+        }
+
+        .trait-item .label {
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+
+        .trait-item .value {
+            color: var(--color-text-secondary);
+            font-size: 14px;
+        }
+
+        .trait-item .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-delete {
+            background: var(--color-error);
+            color: white;
+        }
+
+        .btn-small:hover {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--color-text-secondary);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transition: all 0.5s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .stat-card:hover::before {
+            top: -30%;
+            right: -30%;
+        }
+
+        .stat-value {
+            font-size: 40px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            opacity: 0.95;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+            border: 2px solid #6ee7b7;
+            border-left: 5px solid var(--color-success);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            color: #92400e;
+            border: 2px solid #fcd34d;
+            border-left: 5px solid var(--color-warning);
+            box-shadow: var(--shadow-sm);
+        }
+
+        select[multiple] {
+            min-height: 100px;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+            margin-top: 6px;
+            font-style: italic;
+            opacity: 0.9;
+        }
+
+        .score-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .score-btn {
+            padding: 12px;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            background: var(--color-bg-secondary);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 15px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .score-btn:hover {
+            border-color: var(--color-primary);
+            background: var(--color-bg-accent);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .score-btn.selected {
+            background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+            color: white;
+            border-color: var(--color-primary);
+            transform: scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            
+            header {
+                margin: -10px -10px 15px -10px;
+                padding: 15px;
+            }
+
+            .row {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-tabs {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌾 Crop Trait Recorder</h1>
+            <p style="font-size: 14px; margin-top: 8px; opacity: 0.9;">Digital Field Phenotyping System</p>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('entry')">Data Entry</button>
+            <button class="nav-tab" onclick="showTab('records')">Records</button>
+            <button class="nav-tab" onclick="showTab('export')">Export</button>
+        </div>
+
+        <!-- Data Entry Tab -->
+        <div id="entry" class="tab-content active">
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Plot Information</h2>
+                
+                <div class="row">                <div class="form-group">
+                    <label>Crop Type *</label>
+                    <select id="cropType" onchange="updateTraitFields()">
+                        <option value="">Select crop...</option>
+                        <option value="sorghum">Sorghum</option>
+                        <option value="maize">Maize</option>
+                        <option value="wheat">Wheat</option>
+                        <option value="barley">Barley</option>
+                        <option value="rice">Rice</option>
+                        <option value="pearl_millet">Pearl Millet</option>
+                        <option value="finger_millet">Finger Millet</option>
+                        <option value="sunflower">Sunflower</option>
+                        <option value="soybean">Soybean</option>
+                        <option value="chickpea">Chickpea</option>
+                        <option value="cowpea">Cowpea</option>
+                        <option value="groundnut">Groundnut</option>
+                        <option value="cotton">Cotton</option>
+                        <option value="sugarcane">Sugarcane</option>
+                        <option value="canola">Canola</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                    <div class="form-group">
+                        <label>Genotype/Variety *</label>
+                        <input type="text" id="genotype" placeholder="e.g., ICSV 15013">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Replication (1-4) *</label>
+                        <select id="replication" required>
+                            <option value="">Select...</option>
+                            <option value="1">Rep 1</option>
+                            <option value="2">Rep 2</option>
+                            <option value="3">Rep 3</option>
+                            <option value="4">Rep 4</option>
+                        </select>
+                        <div class="help-text">Maximum 4 replications</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Plot Number *</label>
+                        <input type="number" id="plotNumber" placeholder="e.g., 1" min="1" max="42">
+                        <div class="help-text">Plot 1-42 (max 14 genotypes × 3 reps)</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Entry Number *</label>
+                        <input type="number" id="entryNumber" placeholder="e.g., 1" min="1" max="40">
+                        <div class="help-text">Entry/Genotype number (1-40)</div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Location/Site *</label>
+                        <input type="text" id="location" placeholder="e.g., UFH Farm">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Date *</label>
+                        <input type="date" id="recordDate">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Growth Stage (BBCH)</label>
+                    <select id="growthStage">
+                        <option value="">Select growth stage...</option>
+                        <option value="0">0 - Germination</option>
+                        <option value="1">1 - Leaf development</option>
+                        <option value="2">2 - Tillering/Side shoots</option>
+                        <option value="3">3 - Stem elongation</option>
+                        <option value="5">5 - Inflorescence emergence</option>
+                        <option value="6">6 - Flowering/Anthesis</option>
+                        <option value="7">7 - Fruit development</option>
+                        <option value="8">8 - Fruit maturity</option>
+                        <option value="9">9 - Senescence</option>
+                    </select>
+                    <div class="help-text">BBCH scale: 0-9 for principal growth stages</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Morphological Traits</h2>
+
+                <div class="alert alert-success" style="margin-bottom: 15px;">
+                    <strong>ℹ️ Plot-Level Data:</strong> Enter one measurement per plot (averaged from 3 random plants if applicable). Record plant population and chlorophyll content separately.
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Number of Plants per Plot</label>
+                        <input type="number" id="plantsPerPlot" placeholder="e.g., 120">
+                        <div class="help-text">Total plant count in this plot</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Plant Height (cm)</label>
+                        <input type="number" id="plantHeight" step="0.1" placeholder="e.g., 118.5">
+                        <div class="help-text">Average from 3 plants</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Chlorophyll Content (SPAD)</label>
+                        <input type="number" id="chlorophyllContent" step="0.1" placeholder="e.g., 38.3">
+                        <div class="help-text">SPAD meter reading</div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Heading Date (Days after Planting)</label>
+                        <input type="number" id="headingDate" placeholder="e.g., 67">
+                        <div class="help-text">Days from planting to heading</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Flowering Date (Days after Planting)</label>
+                        <input type="number" id="floweringDate" placeholder="e.g., 73">
+                        <div class="help-text">Days from planting to 50% flowering</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Grain Yield (kg/plot)</label>
+                        <input type="number" id="grainYieldKg" step="0.001" placeholder="e.g., 1.755">
+                        <div class="help-text">Total grain yield per plot in kg</div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Seed Moisture Content (%)</label>
+                        <input type="number" id="seedMoisture" step="0.1" placeholder="e.g., 13.7">
+                        <div class="help-text">Moisture % at harvest</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Grain Yield (kg/ha)</label>
+                        <input type="number" id="grainYieldHa" step="0.1" placeholder="e.g., 721.6">
+                        <div class="help-text">Converted to kg per hectare</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Soil Type</label>
+                    <select id="soilType">
+                        <option value="">Select...</option>
+                        <option value="sandy_loam_clayey">Sandy loam and clayey</option>
+                        <option value="sandy_loam">Sandy loam</option>
+                        <option value="clay">Clay</option>
+                        <option value="loam">Loam</option>
+                        <option value="silt_loam">Silt loam</option>
+                        <option value="sandy">Sandy</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Soil pH</label>
+                    <input type="number" id="soilPH" step="0.01" placeholder="e.g., 6.25">
+                    <div class="help-text">Soil pH measurement</div>
+                </div>
+
+                <h3 style="margin: 25px 0 15px 0; font-size: 16px; color: var(--color-text-primary);">Legacy Three-Plant Detail (Optional)</h3>
+                <div class="help-text" style="margin-bottom: 15px;">Use this section if collecting individual plant measurements for detailed analysis</div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Plant Height (cm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="plantHeight1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="plantHeight2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="plantHeight3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="plantHeightMean"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Stem Diameter (mm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="stemDiameter1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="stemDiameter2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="stemDiameter3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="stemDiameterMean"></div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Leaf Length (cm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="leafLength1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="leafLength2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="leafLength3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="leafLengthMean"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Leaf Width (cm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="leafWidth1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="leafWidth2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="leafWidth3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="leafWidthMean"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Leaf Number - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="leafNumber1" placeholder="Plant 1">
+                            <input type="number" id="leafNumber2" placeholder="Plant 2">
+                            <input type="number" id="leafNumber3" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="leafNumberMean"></div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label><span id="labelPanicle">Panicle/Ear</span> Length (cm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="panicleLength1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="panicleLength2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="panicleLength3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="panicleLengthMean"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><span id="labelPanicleWidth">Panicle/Ear</span> Width (cm) - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="panicleWidth1" step="0.1" placeholder="Plant 1">
+                            <input type="number" id="panicleWidth2" step="0.1" placeholder="Plant 2">
+                            <input type="number" id="panicleWidth3" step="0.1" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="panicleWidthMean"></div>
+                    </div>
+                </div>
+
+                <div class="row" id="cropSpecificTraits" style="display: none;">
+                    <div class="form-group" id="kernelRowField" style="display: none;">
+                        <label>Kernel Rows (Maize)</label>
+                        <input type="number" id="kernelRows" placeholder="e.g., 16">
+                    </div>
+
+                    <div class="form-group" id="earGirthField" style="display: none;">
+                        <label>Ear Girth (cm)</label>
+                        <input type="number" id="earGirth" step="0.1" placeholder="e.g., 14.5">
+                    </div>
+
+                    <div class="form-group" id="spikeletField" style="display: none;">
+                        <label>Spikelets per Spike</label>
+                        <input type="number" id="spikeletCount" placeholder="e.g., 18">
+                    </div>
+
+                    <div class="form-group" id="headDiameterField" style="display: none;">
+                        <label>Head Diameter (cm)</label>
+                        <input type="number" id="headDiameter" step="0.1" placeholder="e.g., 22.5">
+                    </div>
+
+                    <div class="form-group" id="podLengthField" style="display: none;">
+                        <label>Pod Length (cm)</label>
+                        <input type="number" id="podLength" step="0.1" placeholder="e.g., 5.2">
+                    </div>
+
+                    <div class="form-group" id="seedsPerPodField" style="display: none;">
+                        <label>Seeds per Pod</label>
+                        <input type="number" id="seedsPerPod" placeholder="e.g., 3">
+                    </div>
+
+                    <div class="form-group" id="brixField" style="display: none;">
+                        <label>Brix (%)</label>
+                        <input type="number" id="brix" step="0.1" placeholder="e.g., 18.5">
+                    </div>
+
+                    <div class="form-group" id="stalkDiameterField" style="display: none;">
+                        <label>Stalk Diameter (cm)</label>
+                        <input type="number" id="stalkDiameter" step="0.1" placeholder="e.g., 3.2">
+                    </div>
+
+                    <div class="form-group" id="fiberLengthField" style="display: none;">
+                        <label>Fiber Length (mm)</label>
+                        <input type="number" id="fiberLength" step="0.1" placeholder="e.g., 28.5">
+                    </div>
+
+                    <div class="form-group" id="bollWeightField" style="display: none;">
+                        <label>Boll Weight (g)</label>
+                        <input type="number" id="bollWeight" step="0.1" placeholder="e.g., 5.5">
+                    </div>
+
+                    <div class="form-group" id="oilContentField" style="display: none;">
+                        <label>Oil Content (%)</label>
+                        <input type="number" id="oilContent" step="0.1" placeholder="e.g., 42.5">
+                    </div>
+
+                    <div class="form-group" id="proteinContentField" style="display: none;">
+                        <label>Protein Content (%)</label>
+                        <input type="number" id="proteinContent" step="0.1" placeholder="e.g., 38.5">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Tiller/Branch Count - 3 Plants</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="tillerCount1" placeholder="Plant 1">
+                            <input type="number" id="tillerCount2" placeholder="Plant 2">
+                            <input type="number" id="tillerCount3" placeholder="Plant 3">
+                        </div>
+                        <div class="help-text" id="tillerCountMean"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Grain Weight (g) - 3 Samples</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="number" id="grainWeight1" step="0.01" placeholder="Sample 1">
+                            <input type="number" id="grainWeight2" step="0.01" placeholder="Sample 2">
+                            <input type="number" id="grainWeight3" step="0.01" placeholder="Sample 3">
+                        </div>
+                        <div class="help-text" id="grainWeightMean"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="qualityTraitsCard" style="display: none;">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Quality Traits</h2>
+                <div id="qualityTraitsContainer"></div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Visual Scoring (1-9 Scale)</h2>
+                <div class="help-text" style="margin-bottom: 15px;">1 = Excellent/None, 9 = Poor/Severe</div>
+
+                <div class="form-group">
+                    <label>Lodging Resistance</label>
+                    <div class="score-buttons" id="lodgingScore">
+                        <div class="score-btn" onclick="selectScore('lodging', 1)">1</div>
+                        <div class="score-btn" onclick="selectScore('lodging', 3)">3</div>
+                        <div class="score-btn" onclick="selectScore('lodging', 5)">5</div>
+                        <div class="score-btn" onclick="selectScore('lodging', 7)">7</div>
+                        <div class="score-btn" onclick="selectScore('lodging', 9)">9</div>
+                    </div>
+                    <input type="hidden" id="lodging">
+                </div>
+
+                <div class="form-group">
+                    <label>Disease Severity</label>
+                    <div class="score-buttons" id="diseaseScore">
+                        <div class="score-btn" onclick="selectScore('disease', 1)">1</div>
+                        <div class="score-btn" onclick="selectScore('disease', 3)">3</div>
+                        <div class="score-btn" onclick="selectScore('disease', 5)">5</div>
+                        <div class="score-btn" onclick="selectScore('disease', 7)">7</div>
+                        <div class="score-btn" onclick="selectScore('disease', 9)">9</div>
+                    </div>
+                    <input type="hidden" id="disease">
+                </div>
+
+                <div class="form-group">
+                    <label>Pest Damage</label>
+                    <div class="score-buttons" id="pestScore">
+                        <div class="score-btn" onclick="selectScore('pest', 1)">1</div>
+                        <div class="score-btn" onclick="selectScore('pest', 3)">3</div>
+                        <div class="score-btn" onclick="selectScore('pest', 5)">5</div>
+                        <div class="score-btn" onclick="selectScore('pest', 7)">7</div>
+                        <div class="score-btn" onclick="selectScore('pest', 9)">9</div>
+                    </div>
+                    <input type="hidden" id="pest">
+                </div>
+
+                <div class="form-group">
+                    <label>Drought Tolerance</label>
+                    <div class="score-buttons" id="droughtScore">
+                        <div class="score-btn" onclick="selectScore('drought', 1)">1</div>
+                        <div class="score-btn" onclick="selectScore('drought', 3)">3</div>
+                        <div class="score-btn" onclick="selectScore('drought', 5)">5</div>
+                        <div class="score-btn" onclick="selectScore('drought', 7)">7</div>
+                        <div class="score-btn" onclick="selectScore('drought', 9)">9</div>
+                    </div>
+                    <input type="hidden" id="drought">
+                </div>
+
+                <div class="form-group">
+                    <label>Overall Vigor</label>
+                    <div class="score-buttons" id="vigorScore">
+                        <div class="score-btn" onclick="selectScore('vigor', 1)">1</div>
+                        <div class="score-btn" onclick="selectScore('vigor', 3)">3</div>
+                        <div class="score-btn" onclick="selectScore('vigor', 5)">5</div>
+                        <div class="score-btn" onclick="selectScore('vigor', 7)">7</div>
+                        <div class="score-btn" onclick="selectScore('vigor', 9)">9</div>
+                    </div>
+                    <input type="hidden" id="vigor">
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Location & Photos</h2>
+                
+                <div class="form-group">
+                    <label>GPS Coordinates</label>
+                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px;">
+                        <input type="text" id="gpsCoords" placeholder="Latitude, Longitude" readonly>
+                        <button class="btn btn-secondary" onclick="captureGPS()" style="width: auto; padding: 12px 20px;">
+                            📍 Get Location
+                        </button>
+                    </div>
+                    <div class="help-text" id="gpsStatus"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Field Photos</label>
+                    <input type="file" id="photoInput" accept="image/*" capture="environment" multiple style="display: none;">
+                    <button class="btn btn-secondary" onclick="document.getElementById('photoInput').click()" style="width: 100%;">
+                        📷 Take/Upload Photos
+                    </button>
+                    <div id="photoPreview" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 10px;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">Additional Notes</h2>
+                <div class="form-group">
+                    <label>Observer Name</label>
+                    <input type="text" id="observer" placeholder="e.g., John Doe">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="notes" rows="4" placeholder="Additional observations, weather conditions, etc..."></textarea>
+                </div>
+            </div>
+
+            <div id="validationAlert" style="display: none;" class="alert alert-warning">
+                <strong>⚠️ Validation Issues:</strong>
+                <ul id="validationList" style="margin: 8px 0 0 20px; padding: 0;"></ul>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+                <button class="btn btn-primary" onclick="saveRecord()">Save Record</button>
+            </div>
+        </div>
+
+        <!-- Records Tab -->
+        <div id="records" class="tab-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalRecords">0</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalPlots">0</div>
+                    <div class="stat-label">Unique Plots</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalGenotypes">0</div>
+                    <div class="stat-label">Genotypes</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalLocations">0</div>
+                    <div class="stat-label">Locations</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <h2 style="font-size: 18px; margin: 0;">All Records</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="text" id="searchInput" placeholder="Search genotype, plot, location..." 
+                               style="width: 250px; padding: 8px 12px; font-size: 13px;" 
+                               onkeyup="searchRecords()">
+                        <select id="filterCrop" onchange="applyFilters()" style="width: auto; padding: 8px 12px; font-size: 13px;">
+                            <option value="">All Crops</option>
+                        </select>
+                        <select id="filterLocation" onchange="applyFilters()" style="width: auto; padding: 8px 12px; font-size: 13px;">
+                            <option value="">All Locations</option>
+                        </select>
+                        <button class="btn-small btn-secondary" onclick="resetFilters()" style="width: auto; padding: 8px 16px;">Reset</button>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 15px; display: flex; gap: 10px; align-items: center;">
+                    <label style="font-size: 13px; margin: 0;">Sort by:</label>
+                    <select id="sortBy" onchange="sortRecords()" style="width: auto; padding: 6px 10px; font-size: 13px;">
+                        <option value="date-desc">Date (Newest First)</option>
+                        <option value="date-asc">Date (Oldest First)</option>
+                        <option value="genotype-asc">Genotype (A-Z)</option>
+                        <option value="genotype-desc">Genotype (Z-A)</option>
+                        <option value="plot-asc">Plot Number (Low-High)</option>
+                        <option value="plot-desc">Plot Number (High-Low)</option>
+                    </select>
+                </div>
+
+                <div id="recordsList"></div>
+                
+                <div id="recordsPagination" style="margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 10px;">
+                    <button class="btn-small btn-secondary" onclick="previousPage()" id="prevBtn">Previous</button>
+                    <span id="pageInfo" style="font-size: 13px; color: var(--color-text-secondary);"></span>
+                    <button class="btn-small btn-secondary" onclick="nextPage()" id="nextBtn">Next</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 15px; font-size: 18px;">Bulk Actions</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    <button class="btn btn-secondary" onclick="exportFiltered()">Export Filtered Records</button>
+                    <button class="btn btn-secondary" onclick="viewRecordDetails()" style="background: #3b82f6;">View Detailed Summary</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Tab -->
+        <div id="export" class="tab-content">
+            <div class="card">
+                <h2 style="margin-bottom: 20px; font-size: 18px;">📥 Export Data</h2>
+                <p style="margin-bottom: 20px; color: var(--color-text-secondary);">
+                    Export your collected data as CSV/TSV for analysis in R, Excel, GenStat, or other statistical software.
+                </p>
+
+                <div class="row">
+                    <div class="form-group">
+                        <label>Export Format</label>
+                        <select id="exportFormat">
+                            <option value="csv">CSV (Comma-separated)</option>
+                            <option value="tsv">TSV (Tab-separated)</option>
+                        </select>
+                        <div class="help-text">CSV for Excel/R, TSV for GenStat</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>File Name</label>
+                        <input type="text" id="exportFileName" value="crop_traits_data">
+                        <div class="help-text">Extension will be added automatically</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Export Options</label>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 400;">
+                            <input type="checkbox" id="exportPhotos" checked>
+                            <span>Include photo count column</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 400;">
+                            <input type="checkbox" id="exportGPS" checked>
+                            <span>Include GPS coordinates</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 400;">
+                            <input type="checkbox" id="exportMeans" checked>
+                            <span>Include calculated means</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; font-weight: 400;">
+                            <input type="checkbox" id="exportNA">
+                            <span>Use NA for missing values (R-friendly)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="exportData()">📥 Download Complete Dataset</button>
+
+                <div style="margin-top: 30px; padding: 15px; background: var(--color-bg-primary); border-radius: 8px;">
+                    <h3 style="font-size: 14px; margin-bottom: 10px;">📊 Data Summary</h3>
+                    <div id="exportSummary" style="font-size: 13px; color: var(--color-text-secondary);"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 15px; font-size: 18px;">📤 Quick Export Templates</h2>
+                <p style="margin-bottom: 15px; color: var(--color-text-secondary); font-size: 13px;">
+                    Pre-configured export templates for common analysis workflows
+                </p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                    <button class="btn btn-secondary" onclick="exportTemplate('minimal')">Minimal Dataset<br><small style="opacity: 0.7;">Plot, Genotype, Yield only</small></button>
+                    <button class="btn btn-secondary" onclick="exportTemplate('phenotypic')">Phenotypic Traits<br><small style="opacity: 0.7;">Height, Flowering, Yield</small></button>
+                    <button class="btn btn-secondary" onclick="exportTemplate('quality')">Quality Traits<br><small style="opacity: 0.7;">Grain characteristics</small></button>
+                    <button class="btn btn-secondary" onclick="exportTemplate('complete')">Complete Dataset<br><small style="opacity: 0.7;">All recorded traits</small></button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 15px; font-size: 18px;">📋 Import/Backup</h2>
+                <p style="margin-bottom: 15px; color: var(--color-text-secondary);">
+                    Backup your data or import previously exported records
+                </p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="backupData()">💾 Backup All Data (JSON)</button>
+                    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📂 Import Backup File</button>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData()">
+                <div class="help-text" style="margin-top: 10px;">JSON backup preserves all data including photos and GPS coordinates</div>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 15px; font-size: 18px;">⚠️ Data Management</h2>
+                <p style="margin-bottom: 15px; color: var(--color-text-secondary);">
+                    Manage your stored data. Use with caution - these actions cannot be undone.
+                </p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="viewStorageInfo()" style="background: #6b7280;">💿 View Storage Info</button>
+                    <button class="btn btn-secondary" onclick="clearAllData()" style="background: var(--color-error);">🗑️ Clear All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let records = [];
+        let currentEditId = null;
+
+        const cropTraits = {
+            sorghum: { 
+                label: 'Panicle', 
+                specific: [],
+                notes: 'Focus on panicle characteristics and drought tolerance',
+                quality: [
+                    { id: 'grainHardness', label: 'Grain Hardness (1-9)', type: 'score', help: '1=Very soft, 9=Very hard' },
+                    { id: 'grainColor', label: 'Grain Color', type: 'select', options: ['White', 'Yellow', 'Red', 'Brown', 'Mixed'] },
+                    { id: 'threshability', label: 'Threshability (1-9)', type: 'score', help: '1=Easy, 9=Difficult' },
+                    { id: 'birdDamage', label: 'Bird Damage (%)', type: 'number', step: '0.1' },
+                    { id: 'moldRating', label: 'Grain Mold (1-9)', type: 'score', help: '1=None, 9=Severe' }
+                ]
+            },
+            maize: { 
+                label: 'Ear', 
+                specific: ['kernelRows', 'earGirth'],
+                notes: 'Record kernel rows and ear girth for yield estimation',
+                quality: [
+                    { id: 'kernelType', label: 'Kernel Type', type: 'select', options: ['Dent', 'Flint', 'Semi-flint', 'Sweet', 'Popcorn'] },
+                    { id: 'kernelColor', label: 'Kernel Color', type: 'select', options: ['Yellow', 'White', 'Orange', 'Red', 'Mixed'] },
+                    { id: 'earFill', label: 'Ear Fill (1-9)', type: 'score', help: '1=Complete, 9=Poor' },
+                    { id: 'earRot', label: 'Ear Rot (1-9)', type: 'score', help: '1=None, 9=Severe' },
+                    { id: 'kernelDepth', label: 'Kernel Depth (mm)', type: 'number', step: '0.1' },
+                    { id: 'cobColor', label: 'Cob Color', type: 'select', options: ['White', 'Red', 'Pink'] }
+                ]
+            },
+            wheat: { 
+                label: 'Spike', 
+                specific: ['spikeletCount'],
+                notes: 'Count spikelets per spike for yield components',
+                quality: [
+                    { id: 'grainPlumpness', label: 'Grain Plumpness (1-9)', type: 'score', help: '1=Very plump, 9=Shriveled' },
+                    { id: 'testWeight', label: 'Test Weight (kg/hL)', type: 'number', step: '0.1' },
+                    { id: 'grainColor', label: 'Grain Color', type: 'select', options: ['Amber', 'White', 'Red', 'Mixed'] },
+                    { id: 'gluten', label: 'Gluten Content (%)', type: 'number', step: '0.1' },
+                    { id: 'fallingNumber', label: 'Falling Number (sec)', type: 'number' }
+                ]
+            },
+            barley: { 
+                label: 'Spike', 
+                specific: ['spikeletCount'],
+                notes: 'Record spike characteristics and kernel plumpness',
+                quality: [
+                    { id: 'grainPlumpness', label: 'Grain Plumpness (1-9)', type: 'score', help: '1=Very plump, 9=Thin' },
+                    { id: 'hullAdherence', label: 'Hull Adherence (1-9)', type: 'score', help: '1=Loose, 9=Tight' },
+                    { id: 'grainUniformity', label: 'Grain Uniformity (1-9)', type: 'score', help: '1=Uniform, 9=Variable' },
+                    { id: 'proteinContent', label: 'Protein Content (%)', type: 'number', step: '0.1' }
+                ]
+            },
+            rice: { 
+                label: 'Panicle', 
+                specific: [],
+                notes: 'Focus on panicle branching and grain filling',
+                quality: [
+                    { id: 'grainLength', label: 'Grain Length (mm)', type: 'number', step: '0.1' },
+                    { id: 'grainWidth', label: 'Grain Width (mm)', type: 'number', step: '0.1' },
+                    { id: 'chalkiness', label: 'Chalkiness (1-9)', type: 'score', help: '1=None, 9=Severe' },
+                    { id: 'grainType', label: 'Grain Type', type: 'select', options: ['Long', 'Medium', 'Short', 'Aromatic'] },
+                    { id: 'millingQuality', label: 'Milling Quality (%)', type: 'number', step: '0.1' },
+                    { id: 'amyloseContent', label: 'Amylose Content (%)', type: 'number', step: '0.1' }
+                ]
+            },
+            pearl_millet: { 
+                label: 'Panicle', 
+                specific: [],
+                notes: 'Measure panicle compactness and grain size'
+            },
+            finger_millet: { 
+                label: 'Ear', 
+                specific: [],
+                notes: 'Record finger number and length'
+            },
+            sunflower: { 
+                label: 'Head', 
+                specific: ['headDiameter', 'oilContent'],
+                notes: 'Measure head diameter and estimate seed fill',
+                quality: [
+                    { id: 'seedFill', label: 'Seed Fill (1-9)', type: 'score', help: '1=Complete, 9=Poor' },
+                    { id: 'seedSize', label: 'Seed Size', type: 'select', options: ['Large', 'Medium', 'Small'] },
+                    { id: 'hullColor', label: 'Hull Color', type: 'select', options: ['Black', 'Striped', 'White', 'Gray'] },
+                    { id: 'seedOilContent', label: 'Seed Oil Content (%)', type: 'number', step: '0.1' },
+                    { id: 'hullPercentage', label: 'Hull Percentage (%)', type: 'number', step: '0.1' }
+                ]
+            },
+            soybean: { 
+                label: 'Pod', 
+                specific: ['podLength', 'seedsPerPod', 'proteinContent', 'oilContent'],
+                notes: 'Count pods per plant and seeds per pod',
+                quality: [
+                    { id: 'seedSize', label: 'Seed Size (g/100 seeds)', type: 'number', step: '0.1' },
+                    { id: 'seedCoatColor', label: 'Seed Coat Color', type: 'select', options: ['Yellow', 'Green', 'Black', 'Brown'] },
+                    { id: 'hilumColor', label: 'Hilum Color', type: 'select', options: ['Yellow', 'Brown', 'Black', 'Buff'] },
+                    { id: 'seedOilContent', label: 'Seed Oil Content (%)', type: 'number', step: '0.1' },
+                    { id: 'seedProtein', label: 'Seed Protein (%)', type: 'number', step: '0.1' },
+                    { id: 'seedQuality', label: 'Seed Quality (1-9)', type: 'score', help: '1=Excellent, 9=Poor' }
+                ]
+            },
+            chickpea: { 
+                label: 'Pod', 
+                specific: ['podLength', 'seedsPerPod'],
+                notes: 'Record pod characteristics and seed size'
+            },
+            cowpea: { 
+                label: 'Pod', 
+                specific: ['podLength', 'seedsPerPod'],
+                notes: 'Measure pod length and seed number'
+            },
+            groundnut: { 
+                label: 'Pod', 
+                specific: ['podLength', 'seedsPerPod', 'oilContent'],
+                notes: 'Count mature pods and assess kernel quality'
+            },
+            cotton: { 
+                label: 'Boll', 
+                specific: ['fiberLength', 'bollWeight'],
+                notes: 'Record boll number, weight, and fiber characteristics',
+                quality: [
+                    { id: 'fiberStrength', label: 'Fiber Strength (g/tex)', type: 'number', step: '0.1' },
+                    { id: 'fiberFineness', label: 'Micronaire', type: 'number', step: '0.1' },
+                    { id: 'fiberColor', label: 'Fiber Color Grade', type: 'select', options: ['White', 'Light Spotted', 'Spotted', 'Tinged', 'Yellow Stained'] },
+                    { id: 'ginTurnout', label: 'Gin Turnout (%)', type: 'number', step: '0.1' },
+                    { id: 'fiberUniformity', label: 'Fiber Uniformity (%)', type: 'number', step: '0.1' }
+                ]
+            },
+            sugarcane: { 
+                label: 'Stalk', 
+                specific: ['brix', 'stalkDiameter'],
+                notes: 'Measure stalk diameter, height, and Brix content',
+                quality: [
+                    { id: 'sucroseContent', label: 'Sucrose Content (%)', type: 'number', step: '0.1' },
+                    { id: 'purity', label: 'Juice Purity (%)', type: 'number', step: '0.1' },
+                    { id: 'fiberContent', label: 'Fiber Content (%)', type: 'number', step: '0.1' },
+                    { id: 'pol', label: 'Pol (%)', type: 'number', step: '0.1' },
+                    { id: 'ccs', label: 'CCS (Commercial Cane Sugar)', type: 'number', step: '0.01' }
+                ]
+            },
+            canola: { 
+                label: 'Silique', 
+                specific: ['podLength', 'seedsPerPod', 'oilContent'],
+                notes: 'Count siliques per plant and measure seed oil content',
+                quality: [
+                    { id: 'seedOilContent', label: 'Seed Oil Content (%)', type: 'number', step: '0.1' },
+                    { id: 'seedProtein', label: 'Seed Protein (%)', type: 'number', step: '0.1' },
+                    { id: 'glucosinolate', label: 'Glucosinolate (μmol/g)', type: 'number', step: '0.1' },
+                    { id: 'erucicAcid', label: 'Erucic Acid (%)', type: 'number', step: '0.1' },
+                    { id: 'seedColor', label: 'Seed Color', type: 'select', options: ['Black', 'Brown', 'Yellow'] }
+                ]
+            },
+            pearl_millet: {
+                label: 'Panicle',
+                specific: [],
+                notes: 'Measure panicle compactness and grain size',
+                quality: [
+                    { id: 'grainHardness', label: 'Grain Hardness (1-9)', type: 'score', help: '1=Very soft, 9=Very hard' },
+                    { id: 'grainColor', label: 'Grain Color', type: 'select', options: ['Gray', 'Yellow', 'White', 'Brown'] },
+                    { id: 'grainLustre', label: 'Grain Lustre (1-9)', type: 'score', help: '1=Dull, 9=Lustrous' },
+                    { id: 'grainSize', label: 'Grain Size (mm)', type: 'number', step: '0.1' }
+                ]
+            },
+            finger_millet: {
+                label: 'Ear',
+                specific: [],
+                notes: 'Record finger number and length',
+                quality: [
+                    { id: 'grainColor', label: 'Grain Color', type: 'select', options: ['Brown', 'White', 'Red', 'Purple'] },
+                    { id: 'grainSize', label: 'Grain Size (mm)', type: 'number', step: '0.1' },
+                    { id: 'calciumContent', label: 'Calcium Content (mg/100g)', type: 'number', step: '1' },
+                    { id: 'proteinContent', label: 'Protein Content (%)', type: 'number', step: '0.1' }
+                ]
+            },
+            chickpea: {
+                label: 'Pod',
+                specific: ['podLength', 'seedsPerPod'],
+                notes: 'Record pod characteristics and seed size',
+                quality: [
+                    { id: 'seedType', label: 'Seed Type', type: 'select', options: ['Desi', 'Kabuli'] },
+                    { id: 'seedColor', label: 'Seed Color', type: 'select', options: ['Cream', 'Brown', 'Black', 'Green'] },
+                    { id: 'seedSize', label: 'Seed Size (g/100 seeds)', type: 'number', step: '0.1' },
+                    { id: 'proteinContent', label: 'Protein Content (%)', type: 'number', step: '0.1' },
+                    { id: 'cookingTime', label: 'Cooking Time (min)', type: 'number' }
+                ]
+            },
+            cowpea: {
+                label: 'Pod',
+                specific: ['podLength', 'seedsPerPod'],
+                notes: 'Measure pod length and seed number',
+                quality: [
+                    { id: 'seedColor', label: 'Seed Color', type: 'select', options: ['White', 'Cream', 'Brown', 'Black', 'Red', 'Speckled'] },
+                    { id: 'eyeColor', label: 'Eye Color', type: 'select', options: ['Black', 'Brown', 'Red', 'None'] },
+                    { id: 'seedSize', label: 'Seed Size (g/100 seeds)', type: 'number', step: '0.1' },
+                    { id: 'proteinContent', label: 'Protein Content (%)', type: 'number', step: '0.1' },
+                    { id: 'cookingQuality', label: 'Cooking Quality (1-9)', type: 'score', help: '1=Excellent, 9=Poor' }
+                ]
+            },
+            groundnut: {
+                label: 'Pod',
+                specific: ['podLength', 'seedsPerPod', 'oilContent'],
+                notes: 'Count mature pods and assess kernel quality',
+                quality: [
+                    { id: 'kernelSize', label: 'Kernel Size', type: 'select', options: ['Large', 'Medium', 'Small'] },
+                    { id: 'seedCoatColor', label: 'Seed Coat Color', type: 'select', options: ['Red', 'Pink', 'White', 'Purple'] },
+                    { id: 'shelling', label: 'Shelling Percentage (%)', type: 'number', step: '0.1' },
+                    { id: 'soundKernels', label: 'Sound Kernels (%)', type: 'number', step: '0.1' },
+                    { id: 'kernelOilContent', label: 'Kernel Oil Content (%)', type: 'number', step: '0.1' },
+                    { id: 'aflatoxin', label: 'Aflatoxin Level (ppb)', type: 'number', step: '0.1' }
+                ]
+            }
+        };
+
+        function init() {
+            loadRecords();
+            document.getElementById('recordDate').valueAsDate = new Date();
+            updateStats();
+            updateExportSummary();
+            setupMeanCalculators();
+            setupPhotoCapture();
+        }
+
+        function setupMeanCalculators() {
+            const traits = [
+                'plantHeight', 'stemDiameter', 'leafLength', 'leafWidth', 'leafNumber',
+                'panicleLength', 'panicleWidth', 'tillerCount', 'grainWeight'
+            ];
+
+            traits.forEach(trait => {
+                for (let i = 1; i <= 3; i++) {
+                    const input = document.getElementById(trait + i);
+                    if (input) {
+                        input.addEventListener('input', () => calculateMean(trait));
+                    }
+                }
+            });
+        }
+
+        function calculateMean(trait) {
+            const values = [];
+            for (let i = 1; i <= 3; i++) {
+                const input = document.getElementById(trait + i);
+                if (input && input.value) {
+                    values.push(parseFloat(input.value));
+                }
+            }
+
+            const meanElement = document.getElementById(trait + 'Mean');
+            if (meanElement && values.length > 0) {
+                const mean = values.reduce((a, b) => a + b, 0) / values.length;
+                meanElement.textContent = `Mean: ${mean.toFixed(2)}`;
+                meanElement.style.color = 'var(--color-primary)';
+                meanElement.style.fontWeight = '500';
+            } else if (meanElement) {
+                meanElement.textContent = '';
+            }
+        }
+
+        function updateTraitFields() {
+            const cropType = document.getElementById('cropType').value;
+            const cropData = cropTraits[cropType];
+            
+            document.querySelectorAll('#cropSpecificTraits .form-group').forEach(field => {
+                field.style.display = 'none';
+            });
+            document.getElementById('cropSpecificTraits').style.display = 'none';
+
+            if (cropData) {
+                document.getElementById('labelPanicle').textContent = cropData.label;
+                document.getElementById('labelPanicleWidth').textContent = cropData.label;
+
+                if (cropData.specific.length > 0) {
+                    document.getElementById('cropSpecificTraits').style.display = 'grid';
+                    cropData.specific.forEach(trait => {
+                        const field = document.getElementById(trait + 'Field');
+                        if (field) field.style.display = 'block';
+                    });
+                }
+
+                if (cropData.quality && cropData.quality.length > 0) {
+                    displayQualityTraits(cropData.quality);
+                } else {
+                    document.getElementById('qualityTraitsCard').style.display = 'none';
+                }
+            } else {
+                document.getElementById('labelPanicle').textContent = 'Panicle/Ear';
+                document.getElementById('labelPanicleWidth').textContent = 'Panicle/Ear';
+                document.getElementById('qualityTraitsCard').style.display = 'none';
+            }
+        }
+
+        function displayQualityTraits(qualityTraits) {
+            const container = document.getElementById('qualityTraitsContainer');
+            const card = document.getElementById('qualityTraitsCard');
+            
+            container.innerHTML = '';
+            
+            qualityTraits.forEach(trait => {
+                const formGroup = document.createElement('div');
+                formGroup.className = 'form-group';
+                
+                let inputHTML = '';
+                
+                if (trait.type === 'score') {
+                    inputHTML = `
+                        <label>${trait.label}</label>
+                        <div class="help-text" style="margin-bottom: 8px;">${trait.help}</div>
+                        <div class="score-buttons" id="${trait.id}Score">
+                            <div class="score-btn" onclick="selectQualityScore('${trait.id}', 1)">1</div>
+                            <div class="score-btn" onclick="selectQualityScore('${trait.id}', 3)">3</div>
+                            <div class="score-btn" onclick="selectQualityScore('${trait.id}', 5)">5</div>
+                            <div class="score-btn" onclick="selectQualityScore('${trait.id}', 7)">7</div>
+                            <div class="score-btn" onclick="selectQualityScore('${trait.id}', 9)">9</div>
+                        </div>
+                        <input type="hidden" id="${trait.id}">
+                    `;
+                } else if (trait.type === 'select') {
+                    const options = trait.options.map(opt => 
+                        `<option value="${opt}">${opt}</option>`
+                    ).join('');
+                    inputHTML = `
+                        <label>${trait.label}</label>
+                        <select id="${trait.id}">
+                            <option value="">Select...</option>
+                            ${options}
+                        </select>
+                    `;
+                } else if (trait.type === 'number') {
+                    inputHTML = `
+                        <label>${trait.label}</label>
+                        <input type="number" id="${trait.id}" step="${trait.step || '0.1'}" placeholder="Enter value">
+                    `;
+                }
+                
+                formGroup.innerHTML = inputHTML;
+                container.appendChild(formGroup);
+            });
+            
+            card.style.display = 'block';
+        }
+
+        function selectQualityScore(trait, value) {
+            const container = document.getElementById(trait + 'Score');
+            if (!container) return;
+            const buttons = container.querySelectorAll('.score-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            document.getElementById(trait).value = value;
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'records') {
+                displayRecords();
+                updateStats();
+            } else if (tabName === 'export') {
+                updateExportSummary();
+            }
+        }
+
+        function selectScore(type, value) {
+            const container = document.getElementById(type + 'Score');
+            const buttons = container.querySelectorAll('.score-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            document.getElementById(type).value = value;
+        }
+
+        let photoData = [];
+
+        function validateRecord() {
+            const issues = [];
+            
+            const cropType = document.getElementById('cropType').value;
+            const genotype = document.getElementById('genotype').value;
+            const replication = document.getElementById('replication').value;
+            const plotNumber = document.getElementById('plotNumber').value;
+            const entryNumber = document.getElementById('entryNumber').value;
+            const location = document.getElementById('location').value;
+            const recordDate = document.getElementById('recordDate').value;
+
+            if (!cropType) issues.push('Crop type is required');
+            if (!genotype) issues.push('Genotype/Variety is required');
+            if (!replication) issues.push('Replication is required');
+            if (!plotNumber) issues.push('Plot number is required');
+            if (!location) issues.push('Location/Site is required');
+            if (!recordDate) issues.push('Date is required');
+
+            const plotNum = parseInt(plotNumber);
+            if (plotNum && (plotNum < 1 || plotNum > 42)) {
+                issues.push('Plot number should be between 1 and 42');
+            }
+
+            const entryNum = parseInt(entryNumber);
+            if (entryNum && (entryNum < 1 || entryNum > 40)) {
+                issues.push('Entry number should be between 1 and 40');
+            }
+
+            const plantHeight = parseFloat(document.getElementById('plantHeight').value);
+            if (plantHeight && (plantHeight < 10 || plantHeight > 600)) {
+                issues.push('Plant height seems unusual (expected 10-600 cm)');
+            }
+
+            const chlorophyll = parseFloat(document.getElementById('chlorophyllContent').value);
+            if (chlorophyll && (chlorophyll < 0 || chlorophyll > 80)) {
+                issues.push('SPAD reading seems unusual (expected 0-80)');
+            }
+
+            const yieldKg = parseFloat(document.getElementById('grainYieldKg').value);
+            if (yieldKg && (yieldKg < 0 || yieldKg > 10)) {
+                issues.push('Grain yield per plot seems unusual (expected 0-10 kg)');
+            }
+
+            const moisture = parseFloat(document.getElementById('seedMoisture').value);
+            if (moisture && (moisture < 5 || moisture > 40)) {
+                issues.push('Seed moisture seems unusual (expected 5-40%)');
+            }
+
+            const soilPH = parseFloat(document.getElementById('soilPH').value);
+            if (soilPH && (soilPH < 3 || soilPH > 10)) {
+                issues.push('Soil pH seems unusual (expected 3-10)');
+            }
+
+            const validationAlert = document.getElementById('validationAlert');
+            const validationList = document.getElementById('validationList');
+            
+            if (issues.length > 0) {
+                validationList.innerHTML = issues.map(issue => `<li>${issue}</li>`).join('');
+                validationAlert.style.display = 'flex';
+                window.scrollTo({ top: validationAlert.offsetTop - 100, behavior: 'smooth' });
+                return false;
+            } else {
+                validationAlert.style.display = 'none';
+                return true;
+            }
+        }
+
+        function saveRecord() {
+            if (!validateRecord()) {
+                return;
+            }
+
+            const cropType = document.getElementById('cropType').value;
+            const genotype = document.getElementById('genotype').value;
+            const replication = document.getElementById('replication').value;
+            const plotNumber = document.getElementById('plotNumber').value;
+            const location = document.getElementById('location').value;
+            const recordDate = document.getElementById('recordDate').value;
+
+            const record = {
+                id: currentEditId || Date.now(),
+                timestamp: new Date().toISOString(),
+                cropType: cropType,
+                genotype: genotype,
+                replication: replication,
+                plotNumber: plotNumber,
+                entryNumber: document.getElementById('entryNumber').value,
+                location: location,
+                recordDate: recordDate,
+                plantsPerPlot: document.getElementById('plantsPerPlot').value,
+                plantHeight: document.getElementById('plantHeight').value,
+                chlorophyllContent: document.getElementById('chlorophyllContent').value,
+                headingDate: document.getElementById('headingDate').value,
+                floweringDate: document.getElementById('floweringDate').value,
+                grainYieldKg: document.getElementById('grainYieldKg').value,
+                seedMoisture: document.getElementById('seedMoisture').value,
+                grainYieldHa: document.getElementById('grainYieldHa').value,
+                soilType: document.getElementById('soilType').value,
+                soilPH: document.getElementById('soilPH').value,
+                growthStage: document.getElementById('growthStage').value,
+                plantHeight1: document.getElementById('plantHeight1').value,
+                plantHeight2: document.getElementById('plantHeight2').value,
+                plantHeight3: document.getElementById('plantHeight3').value,
+                plantHeightMean: getMean('plantHeight'),
+                stemDiameter1: document.getElementById('stemDiameter1').value,
+                stemDiameter2: document.getElementById('stemDiameter2').value,
+                stemDiameter3: document.getElementById('stemDiameter3').value,
+                stemDiameterMean: getMean('stemDiameter'),
+                leafLength1: document.getElementById('leafLength1').value,
+                leafLength2: document.getElementById('leafLength2').value,
+                leafLength3: document.getElementById('leafLength3').value,
+                leafLengthMean: getMean('leafLength'),
+                leafWidth1: document.getElementById('leafWidth1').value,
+                leafWidth2: document.getElementById('leafWidth2').value,
+                leafWidth3: document.getElementById('leafWidth3').value,
+                leafWidthMean: getMean('leafWidth'),
+                leafNumber1: document.getElementById('leafNumber1').value,
+                leafNumber2: document.getElementById('leafNumber2').value,
+                leafNumber3: document.getElementById('leafNumber3').value,
+                leafNumberMean: getMean('leafNumber'),
+                panicleLength1: document.getElementById('panicleLength1').value,
+                panicleLength2: document.getElementById('panicleLength2').value,
+                panicleLength3: document.getElementById('panicleLength3').value,
+                panicleLengthMean: getMean('panicleLength'),
+                panicleWidth1: document.getElementById('panicleWidth1').value,
+                panicleWidth2: document.getElementById('panicleWidth2').value,
+                panicleWidth3: document.getElementById('panicleWidth3').value,
+                panicleWidthMean: getMean('panicleWidth'),
+                daysFlowering: document.getElementById('daysFlowering').value,
+                daysMaturity: document.getElementById('daysMaturity').value,
+                tillerCount1: document.getElementById('tillerCount1').value,
+                tillerCount2: document.getElementById('tillerCount2').value,
+                tillerCount3: document.getElementById('tillerCount3').value,
+                tillerCountMean: getMean('tillerCount'),
+                grainYield: document.getElementById('grainYield').value,
+                grainWeight1: document.getElementById('grainWeight1').value,
+                grainWeight2: document.getElementById('grainWeight2').value,
+                grainWeight3: document.getElementById('grainWeight3').value,
+                grainWeightMean: getMean('grainWeight'),
+                kernelRows: document.getElementById('kernelRows').value,
+                earGirth: document.getElementById('earGirth').value,
+                spikeletCount: document.getElementById('spikeletCount').value,
+                headDiameter: document.getElementById('headDiameter').value,
+                podLength: document.getElementById('podLength').value,
+                seedsPerPod: document.getElementById('seedsPerPod').value,
+                brix: document.getElementById('brix').value,
+                stalkDiameter: document.getElementById('stalkDiameter').value,
+                fiberLength: document.getElementById('fiberLength').value,
+                bollWeight: document.getElementById('bollWeight').value,
+                oilContent: document.getElementById('oilContent').value,
+                proteinContent: document.getElementById('proteinContent').value,
+                lodging: document.getElementById('lodging').value,
+                disease: document.getElementById('disease').value,
+                pest: document.getElementById('pest').value,
+                drought: document.getElementById('drought').value,
+                vigor: document.getElementById('vigor').value,
+                gpsCoordinates: document.getElementById('gpsCoords').value,
+                photoCount: photoData.length,
+                photos: photoData,
+                observer: document.getElementById('observer').value,
+                notes: document.getElementById('notes').value
+            };
+
+            const cropData = cropTraits[cropType];
+            if (cropData && cropData.quality) {
+                cropData.quality.forEach(trait => {
+                    const element = document.getElementById(trait.id);
+                    if (element) {
+                        record[trait.id] = element.value;
+                    }
+                });
+            }
+
+            if (currentEditId) {
+                const index = records.findIndex(r => r.id === currentEditId);
+                records[index] = record;
+                currentEditId = null;
+            } else {
+                records.push(record);
+            }
+
+            saveRecords();
+            showNotification('Record saved successfully!', 'success');
+            clearForm();
+            updateStats();
+        }
+
+        function getMean(trait) {
+            const values = [];
+            for (let i = 1; i <= 3; i++) {
+                const input = document.getElementById(trait + i);
+                if (input && input.value) {
+                    values.push(parseFloat(input.value));
+                }
+            }
+            if (values.length === 0) return '';
+            return (values.reduce((a, b) => a + b, 0) / values.length).toFixed(2);
+        }
+
+        function captureGPS() {
+            const statusEl = document.getElementById('gpsStatus');
+            const coordsEl = document.getElementById('gpsCoords');
+            
+            if (!navigator.geolocation) {
+                statusEl.textContent = '❌ Geolocation not supported by browser';
+                statusEl.style.color = 'var(--color-error)';
+                return;
+            }
+
+            statusEl.textContent = '🔍 Getting location...';
+            statusEl.style.color = 'var(--color-warning)';
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lon = position.coords.longitude.toFixed(6);
+                    const accuracy = position.coords.accuracy.toFixed(0);
+                    
+                    coordsEl.value = `${lat}, ${lon}`;
+                    statusEl.textContent = `✅ Location captured (±${accuracy}m accuracy)`;
+                    statusEl.style.color = 'var(--color-primary)';
+                },
+                (error) => {
+                    let message = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            message = '❌ Location permission denied';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            message = '❌ Location unavailable';
+                            break;
+                        case error.TIMEOUT:
+                            message = '❌ Location request timed out';
+                            break;
+                        default:
+                            message = '❌ Unknown error';
+                    }
+                    statusEl.textContent = message;
+                    statusEl.style.color = 'var(--color-error)';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function setupPhotoCapture() {
+            const photoInput = document.getElementById('photoInput');
+            const photoPreview = document.getElementById('photoPreview');
+            
+            photoInput.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                
+                files.forEach(file => {
+                    if (file && file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        
+                        reader.onload = function(event) {
+                            const photoObj = {
+                                data: event.target.result,
+                                name: file.name,
+                                timestamp: new Date().toISOString()
+                            };
+                            photoData.push(photoObj);
+                            
+                            const photoDiv = document.createElement('div');
+                            photoDiv.style.position = 'relative';
+                            photoDiv.innerHTML = `
+                                <img src="${event.target.result}" 
+                                     style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid var(--color-border);">
+                                <button onclick="removePhoto(${photoData.length - 1})" 
+                                        style="position: absolute; top: 5px; right: 5px; background: var(--color-error); 
+                                               color: white; border: none; border-radius: 50%; width: 24px; height: 24px; 
+                                               cursor: pointer; font-size: 14px; line-height: 1;">×</button>
+                            `;
+                            photoPreview.appendChild(photoDiv);
+                        };
+                        
+                        reader.readAsDataURL(file);
+                    }
+                });
+                
+                photoInput.value = '';
+            });
+        }
+
+        function removePhoto(index) {
+            photoData.splice(index, 1);
+            const photoPreview = document.getElementById('photoPreview');
+            photoPreview.innerHTML = '';
+            
+            photoData.forEach((photo, idx) => {
+                const photoDiv = document.createElement('div');
+                photoDiv.style.position = 'relative';
+                photoDiv.innerHTML = `
+                    <img src="${photo.data}" 
+                         style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid var(--color-border);">
+                    <button onclick="removePhoto(${idx})" 
+                            style="position: absolute; top: 5px; right: 5px; background: var(--color-error); 
+                                   color: white; border: none; border-radius: 50%; width: 24px; height: 24px; 
+                                   cursor: pointer; font-size: 14px; line-height: 1;">×</button>
+                `;
+                photoPreview.appendChild(photoDiv);
+            });
+        }
+
+        function clearForm() {
+            document.querySelectorAll('input[type="text"], input[type="number"], input[type="date"], textarea, select').forEach(input => {
+                if (input.id !== 'recordDate' && input.id !== 'exportFileName' && input.id !== 'exportFormat') {
+                    input.value = '';
+                }
+            });
+            document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelectorAll('.help-text[id$="Mean"]').forEach(el => el.textContent = '');
+            document.getElementById('validationAlert').style.display = 'none';
+            document.getElementById('photoPreview').innerHTML = '';
+            photoData = [];
+            currentEditId = null;
+        }
+
+        function loadRecords() {
+            const stored = JSON.parse(window.localStorage ? localStorage.getItem('cropTraitRecords') : '[]') || [];
+            records = stored;
+        }
+
+        function saveRecords() {
+            if (window.localStorage) {
+                localStorage.setItem('cropTraitRecords', JSON.stringify(records));
+            }
+        }
+
+        let currentPage = 1;
+        let recordsPerPage = 10;
+        let filteredRecords = [];
+        let sortOrder = 'date-desc';
+
+        function populateFilterDropdowns() {
+            const crops = new Set(records.map(r => r.cropType).filter(c => c));
+            const locations = new Set(records.map(r => r.location).filter(l => l));
+            
+            const cropFilter = document.getElementById('filterCrop');
+            cropFilter.innerHTML = '<option value="">All Crops</option>' + 
+                Array.from(crops).sort().map(c => `<option value="${c}">${c}</option>`).join('');
+            
+            const locationFilter = document.getElementById('filterLocation');
+            locationFilter.innerHTML = '<option value="">All Locations</option>' + 
+                Array.from(locations).sort().map(l => `<option value="${l}">${l}</option>`).join('');
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const cropFilter = document.getElementById('filterCrop').value;
+            const locationFilter = document.getElementById('filterLocation').value;
+            
+            filteredRecords = records.filter(r => {
+                const matchesSearch = !searchTerm || 
+                    r.genotype.toLowerCase().includes(searchTerm) ||
+                    r.plotNumber.toString().includes(searchTerm) ||
+                    (r.location && r.location.toLowerCase().includes(searchTerm));
+                
+                const matchesCrop = !cropFilter || r.cropType === cropFilter;
+                const matchesLocation = !locationFilter || r.location === locationFilter;
+                
+                return matchesSearch && matchesCrop && matchesLocation;
+            });
+            
+            currentPage = 1;
+            sortRecords();
+        }
+
+        function searchRecords() {
+            applyFilters();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterCrop').value = '';
+            document.getElementById('filterLocation').value = '';
+            document.getElementById('sortBy').value = 'date-desc';
+            applyFilters();
+        }
+
+        function sortRecords() {
+            const sortBy = document.getElementById('sortBy').value;
+            
+            filteredRecords.sort((a, b) => {
+                switch(sortBy) {
+                    case 'date-desc':
+                        return new Date(b.timestamp) - new Date(a.timestamp);
+                    case 'date-asc':
+                        return new Date(a.timestamp) - new Date(b.timestamp);
+                    case 'genotype-asc':
+                        return (a.genotype || '').localeCompare(b.genotype || '');
+                    case 'genotype-desc':
+                        return (b.genotype || '').localeCompare(a.genotype || '');
+                    case 'plot-asc':
+                        return parseInt(a.plotNumber || 0) - parseInt(b.plotNumber || 0);
+                    case 'plot-desc':
+                        return parseInt(b.plotNumber || 0) - parseInt(a.plotNumber || 0);
+                    default:
+                        return 0;
+                }
+            });
+            
+            displayRecords();
+        }
+
+        function displayRecords() {
+            const container = document.getElementById('recordsList');
+            
+            if (filteredRecords.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <p>${records.length === 0 ? 'No records yet. Start collecting trait data!' : 'No records match your filters.'}</p>
+                    </div>
+                `;
+                document.getElementById('recordsPagination').style.display = 'none';
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * recordsPerPage;
+            const endIndex = startIndex + recordsPerPage;
+            const pageRecords = filteredRecords.slice(startIndex, endIndex);
+            
+            container.innerHTML = pageRecords.map(record => `
+                <div class="trait-item">
+                    <div class="info">
+                        <div class="label">${record.genotype} - Rep ${record.replication} - Plot ${record.plotNumber}</div>
+                        <div class="value">
+                            ${record.cropType} | ${record.location} | ${new Date(record.recordDate).toLocaleDateString()}
+                            ${record.plantHeight ? ` | Height: ${record.plantHeight} cm` : ''}
+                            ${record.grainYieldKg ? ` | Yield: ${record.grainYieldKg} kg/plot` : ''}
+                            ${record.photoCount > 0 ? ` | 📷 ${record.photoCount}` : ''}
+                            ${record.gpsCoordinates ? ' | 📍 GPS' : ''}
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-small btn-edit" onclick="editRecord(${record.id})">Edit</button>
+                        <button class="btn-small btn-delete" onclick="deleteRecord(${record.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const pagination = document.getElementById('recordsPagination');
+            
+            if (totalPages <= 1) {
+                pagination.style.display = 'none';
+                return;
+            }
+            
+            pagination.style.display = 'flex';
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages} (${filteredRecords.length} records)`;
+            
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+            
+            prevBtn.style.opacity = currentPage === 1 ? '0.5' : '1';
+            nextBtn.style.opacity = currentPage === totalPages ? '0.5' : '1';
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                displayRecords();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredRecords.length / recordsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                displayRecords();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function exportFiltered() {
+            if (filteredRecords.length === 0) {
+                alert('No records to export with current filters');
+                return;
+            }
+            
+            const tempRecords = records;
+            records = filteredRecords;
+            exportData();
+            records = tempRecords;
+        }
+
+        function viewRecordDetails() {
+            if (records.length === 0) {
+                alert('No records available');
+                return;
+            }
+            
+            const summary = `
+Dataset Summary:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total Records: ${records.length}
+Unique Genotypes: ${new Set(records.map(r => r.genotype)).size}
+Unique Plots: ${new Set(records.map(r => r.plotNumber)).size}
+Locations: ${new Set(records.map(r => r.location)).size}
+Crops: ${new Set(records.map(r => r.cropType)).size}
+Date Range: ${getDateRange()}
+
+Records with GPS: ${records.filter(r => r.gpsCoordinates).length}
+Records with Photos: ${records.filter(r => r.photoCount > 0).length}
+Total Photos: ${records.reduce((sum, r) => sum + (r.photoCount || 0), 0)}
+
+Traits Recorded:
+• Plant Height: ${records.filter(r => r.plantHeight).length} records
+• Grain Yield: ${records.filter(r => r.grainYieldKg).length} records
+• Chlorophyll: ${records.filter(r => r.chlorophyllContent).length} records
+• Flowering Date: ${records.filter(r => r.floweringDate).length} records
+            `.trim();
+            
+            alert(summary);
+        }
+
+        function editRecord(id) {
+            const record = records.find(r => r.id === id);
+            if (!record) return;
+
+            currentEditId = id;
+            
+            Object.keys(record).forEach(key => {
+                const element = document.getElementById(key);
+                if (element && key !== 'photos' && key !== 'photoCount') {
+                    element.value = record[key];
+                }
+            });
+
+            if (record.photos && record.photos.length > 0) {
+                photoData = [...record.photos];
+                const photoPreview = document.getElementById('photoPreview');
+                photoPreview.innerHTML = '';
+                
+                photoData.forEach((photo, idx) => {
+                    const photoDiv = document.createElement('div');
+                    photoDiv.style.position = 'relative';
+                    photoDiv.innerHTML = `
+                        <img src="${photo.data}" 
+                             style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px; border: 2px solid var(--color-border);">
+                        <button onclick="removePhoto(${idx})" 
+                                style="position: absolute; top: 5px; right: 5px; background: var(--color-error); 
+                                       color: white; border: none; border-radius: 50%; width: 24px; height: 24px; 
+                                       cursor: pointer; font-size: 14px; line-height: 1;">×</button>
+                    `;
+                    photoPreview.appendChild(photoDiv);
+                });
+            }
+
+            updateTraitFields();
+
+            ['lodging', 'disease', 'pest', 'drought', 'vigor'].forEach(type => {
+                if (record[type]) {
+                    const container = document.getElementById(type + 'Score');
+                    const buttons = container.querySelectorAll('.score-btn');
+                    buttons.forEach(btn => {
+                        btn.classList.remove('selected');
+                        if (btn.textContent === record[type]) {
+                            btn.classList.add('selected');
+                        }
+                    });
+                }
+            });
+
+            const cropData = cropTraits[record.cropType];
+            if (cropData && cropData.quality) {
+                cropData.quality.forEach(trait => {
+                    if (record[trait.id]) {
+                        if (trait.type === 'score') {
+                            const container = document.getElementById(trait.id + 'Score');
+                            if (container) {
+                                const buttons = container.querySelectorAll('.score-btn');
+                                buttons.forEach(btn => {
+                                    btn.classList.remove('selected');
+                                    if (btn.textContent === record[trait.id]) {
+                                        btn.classList.add('selected');
+                                    }
+                                });
+                            }
+                        }
+                    }
+                });
+            }
+
+            showTab('entry');
+            document.querySelector('.nav-tab').click();
+            window.scrollTo(0, 0);
+        }
+
+        function deleteRecord(id) {
+            if (confirm('Are you sure you want to delete this record?')) {
+                records = records.filter(r => r.id !== id);
+                saveRecords();
+                displayRecords();
+                updateStats();
+                showNotification('Record deleted', 'warning');
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalRecords').textContent = records.length;
+            
+            const uniquePlots = new Set(records.map(r => r.plotNumber)).size;
+            document.getElementById('totalPlots').textContent = uniquePlots;
+            
+            const uniqueGenotypes = new Set(records.map(r => r.genotype)).size;
+            document.getElementById('totalGenotypes').textContent = uniqueGenotypes;
+            
+            const uniqueLocations = new Set(records.map(r => r.location)).size;
+            document.getElementById('totalLocations').textContent = uniqueLocations;
+            
+            filteredRecords = [...records];
+            populateFilterDropdowns();
+            sortRecords();
+        }
+
+        function updateExportSummary() {
+            const summary = document.getElementById('exportSummary');
+            if (records.length === 0) {
+                summary.innerHTML = '<p style="color: var(--color-text-secondary);">No data to export</p>';
+                return;
+            }
+
+            const allKeys = new Set();
+            records.forEach(r => Object.keys(r).forEach(k => allKeys.add(k)));
+            const traits = Array.from(allKeys).filter(k => k !== 'id' && k !== 'timestamp' && k !== 'photos').length;
+            
+            const withGPS = records.filter(r => r.gpsCoordinates).length;
+            const withPhotos = records.filter(r => r.photoCount > 0).length;
+            const totalPhotos = records.reduce((sum, r) => sum + (r.photoCount || 0), 0);
+            
+            summary.innerHTML = `
+                <div style="display: grid; gap: 8px;">
+                    <p><strong>📝 Total records:</strong> ${records.length}</p>
+                    <p><strong>📊 Number of columns:</strong> ${traits}</p>
+                    <p><strong>🗓️ Date range:</strong> ${getDateRange()}</p>
+                    <p><strong>🌱 Genotypes:</strong> ${new Set(records.map(r => r.genotype)).size}</p>
+                    <p><strong>📍 Records with GPS:</strong> ${withGPS} (${((withGPS/records.length)*100).toFixed(1)}%)</p>
+                    <p><strong>📷 Records with photos:</strong> ${withPhotos} (${totalPhotos} total photos)</p>
+                    <p><strong>💾 Estimated file size:</strong> ${estimateFileSize()} KB</p>
+                </div>
+            `;
+        }
+
+        function estimateFileSize() {
+            if (records.length === 0) return 0;
+            const sampleSize = JSON.stringify(records[0]).length;
+            return Math.round((sampleSize * records.length) / 1024);
+        }
+
+        function exportTemplate(templateType) {
+            if (records.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            let headers = [];
+            const fileName = document.getElementById('exportFileName').value || 'crop_traits_data';
+            
+            switch(templateType) {
+                case 'minimal':
+                    headers = ['cropType', 'genotype', 'replication', 'plotNumber', 'location', 'recordDate', 'grainYieldKg', 'grainYieldHa'];
+                    break;
+                case 'phenotypic':
+                    headers = ['cropType', 'genotype', 'replication', 'plotNumber', 'location', 'recordDate', 
+                               'plantHeight', 'headingDate', 'floweringDate', 'grainYieldKg', 'chlorophyllContent'];
+                    break;
+                case 'quality':
+                    headers = ['cropType', 'genotype', 'replication', 'plotNumber', 'grainYieldKg', 
+                               'grainHardness', 'grainColor', 'threshability', 'kernelType', 'testWeight'];
+                    break;
+                case 'complete':
+                    const allHeaders = new Set();
+                    records.forEach(record => {
+                        Object.keys(record).forEach(key => {
+                            if (key !== 'id' && key !== 'timestamp' && key !== 'photos') {
+                                allHeaders.add(key);
+                            }
+                        });
+                    });
+                    headers = Array.from(allHeaders).sort();
+                    break;
+            }
+            
+            const format = document.getElementById('exportFormat').value;
+            const delimiter = format === 'csv' ? ',' : '\t';
+            
+            const csvContent = [
+                headers.join(delimiter),
+                ...records.map(record => 
+                    headers.map(header => {
+                        let value = record[header];
+                        if (value === null || value === undefined) return 'NA';
+                        if (typeof value === 'object') return 'NA';
+                        value = String(value);
+                        if (value.includes(delimiter) || value.includes('"') || value.includes('\n')) {
+                            value = '"' + value.replace(/"/g, '""') + '"';
+                        }
+                        return value;
+                    }).join(delimiter)
+                )
+            ].join('\n');
+
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${fileName}_${templateType}.${format}`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification(`${templateType.charAt(0).toUpperCase() + templateType.slice(1)} template exported!`, 'success');
+        }
+
+        function backupData() {
+            if (records.length === 0) {
+                alert('No data to backup');
+                return;
+            }
+
+            const backup = {
+                exportDate: new Date().toISOString(),
+                version: '1.0',
+                recordCount: records.length,
+                data: records
+            };
+
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const timestamp = new Date().toISOString().slice(0,10);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `crop_traits_backup_${timestamp}.json`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Backup created successfully!', 'success');
+        }
+
+        function importData() {
+            const fileInput = document.getElementById('importFile');
+            const file = fileInput.files[0];
+            
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    if (!backup.data || !Array.isArray(backup.data)) {
+                        alert('Invalid backup file format');
+                        return;
+                    }
+
+                    if (confirm(`Import ${backup.recordCount} records? This will merge with existing data.`)) {
+                        backup.data.forEach(record => {
+                            if (!records.find(r => r.id === record.id)) {
+                                records.push(record);
+                            }
+                        });
+                        
+                        saveRecords();
+                        updateStats();
+                        updateExportSummary();
+                        displayRecords();
+                        showNotification(`Imported ${backup.recordCount} records successfully!`, 'success');
+                    }
+                } catch (error) {
+                    alert('Error reading backup file: ' + error.message);
+                }
+            };
+            
+            reader.readAsText(file);
+            fileInput.value = '';
+        }
+
+        function viewStorageInfo() {
+            const dataSize = JSON.stringify(records).length;
+            const sizeKB = (dataSize / 1024).toFixed(2);
+            const sizeMB = (dataSize / (1024 * 1024)).toFixed(2);
+            
+            let storageEstimate = 'Unknown';
+            if (navigator.storage && navigator.storage.estimate) {
+                navigator.storage.estimate().then(estimate => {
+                    const usedMB = (estimate.usage / (1024 * 1024)).toFixed(2);
+                    const quotaMB = (estimate.quota / (1024 * 1024)).toFixed(2);
+                    
+                    alert(`Storage Information:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Current Data Size: ${sizeKB} KB (${sizeMB} MB)
+Total Records: ${records.length}
+
+Browser Storage:
+Used: ${usedMB} MB
+Available: ${quotaMB} MB
+Percentage: ${((estimate.usage / estimate.quota) * 100).toFixed(2)}%
+
+Recommendation: Export backups regularly to prevent data loss.`);
+                });
+            } else {
+                alert(`Storage Information:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Current Data Size: ${sizeKB} KB (${sizeMB} MB)
+Total Records: ${records.length}
+
+Browser storage quota not available.
+Recommendation: Export backups regularly to prevent data loss.`);
+            }
+        }
+
+        function getDateRange() {
+            if (records.length === 0) return 'N/A';
+            const dates = records.map(r => new Date(r.recordDate)).sort((a, b) => a - b);
+            const first = dates[0].toLocaleDateString();
+            const last = dates[dates.length - 1].toLocaleDateString();
+            return first === last ? first : `${first} to ${last}`;
+        }
+
+        function exportData() {
+            if (records.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const format = document.getElementById('exportFormat').value;
+            const fileName = document.getElementById('exportFileName').value || 'crop_traits_data';
+            const delimiter = format === 'csv' ? ',' : '\t';
+            
+            const includePhotos = document.getElementById('exportPhotos').checked;
+            const includeGPS = document.getElementById('exportGPS').checked;
+            const includeMeans = document.getElementById('exportMeans').checked;
+            const useNA = document.getElementById('exportNA').checked;
+
+            const allHeaders = new Set();
+            records.forEach(record => {
+                Object.keys(record).forEach(key => {
+                    if (key !== 'id' && key !== 'timestamp' && key !== 'photos') {
+                        if (!includePhotos && key === 'photoCount') return;
+                        if (!includeGPS && key === 'gpsCoordinates') return;
+                        if (!includeMeans && key.endsWith('Mean')) return;
+                        allHeaders.add(key);
+                    }
+                });
+            });
+
+            const headers = Array.from(allHeaders).sort();
+            
+            const csvContent = [
+                headers.join(delimiter),
+                ...records.map(record => 
+                    headers.map(header => {
+                        let value = record[header];
+                        
+                        if (value === null || value === undefined || value === '') {
+                            return useNA ? 'NA' : '';
+                        }
+                        
+                        if (typeof value === 'object') {
+                            return useNA ? 'NA' : '';
+                        }
+                        
+                        value = String(value);
+                        
+                        if (value.includes(delimiter) || value.includes('"') || value.includes('\n')) {
+                            value = '"' + value.replace(/"/g, '""') + '"';
+                        }
+                        
+                        return value;
+                    }).join(delimiter)
+                )
+            ].join('\n');
+
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `${fileName}.${format}`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification(`Data exported successfully! (${records.length} records, ${headers.length} columns)`, 'success');
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to delete ALL records? This cannot be undone.')) {
+                if (confirm('This will permanently delete all ' + records.length + ' records. Continue?')) {
+                    records = [];
+                    saveRecords();
+                    displayRecords();
+                    updateStats();
+                    updateExportSummary();
+                    showNotification('All data cleared', 'warning');
+                }
+            }
+        }
+
+        function filterRecords() {
+            const searchTerm = prompt('Enter genotype, plot number, or location to filter:');
+            if (!searchTerm) return;
+
+            const filtered = records.filter(r => 
+                r.genotype.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                r.plotNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                r.location.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+
+            const tempRecords = records;
+            records = filtered;
+            displayRecords();
+            
+            setTimeout(() => {
+                records = tempRecords;
+                displayRecords();
+            }, 5000);
+        }
+
+        function showNotification(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+            
+            setTimeout(() => alertDiv.remove(), 3000);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+
